@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Void | Release Your Weight</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200;400&display=swap');
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            background: #020205;
+            color: #fff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow: hidden;
+        }
+
+        #starfield {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 0;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+            border-radius: 24px;
+            z-index: 10;
+            transition: all 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .void-input {
+            background: transparent;
+            border: none;
+            outline: none;
+            resize: none;
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: 200;
+            letter-spacing: 0.05em;
+        }
+
+        /* The Black Hole Effect */
+        .black-hole {
+            position: absolute;
+            bottom: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            height: 100px;
+            background: radial-gradient(ellipse at center, rgba(80, 40, 120, 0.3) 0%, transparent 70%);
+            filter: blur(40px);
+            z-index: 1;
+        }
+
+        .falling-word {
+            position: absolute;
+            pointer-events: none;
+            transition: all 4s cubic-bezier(0.5, 0, 0.7, 0.4);
+            font-weight: 200;
+            opacity: 1;
+        }
+
+        @keyframes pulse-mic {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            100% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); }
+        }
+
+        .mic-active {
+            animation: pulse-mic 2s infinite;
+            background: rgba(239, 68, 68, 0.2) !important;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center">
+
+    <canvas id="starfield"></canvas>
+    <div class="black-hole"></div>
+
+    <main id="main-container" class="glass-panel w-[90%] max-w-2xl p-10 relative">
+        <div id="ui-wrapper">
+            <header class="mb-8 opacity-60 flex justify-between items-center">
+                <span class="text-xs uppercase tracking-[0.4em]">Sublimation Chamber</span>
+                <div id="mic-status" class="hidden flex items-center gap-2">
+                    <span class="w-2 h-2 bg-red-500 rounded-full animate-ping"></span>
+                    <span class="text-[10px] text-red-400 uppercase tracking-tighter">Voice Active</span>
+                </div>
+            </header>
+
+            <textarea id="vent-input" 
+                class="void-input w-full h-64 text-xl md:text-2xl text-center" 
+                placeholder="What weighs on your soul tonight?"></textarea>
+
+            <footer class="mt-8 flex flex-col items-center gap-6">
+                <div class="flex gap-4">
+                    <button id="mic-toggle" class="p-4 rounded-full bg-white/5 hover:bg-white/10 transition-colors border border-white/10">
+                        <svg id="mic-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256"><path d="M128,176a48.05,48.05,0,0,0,48-48V64a48,48,0,0,0-96,0v64A48.05,48.05,0,0,0,128,176ZM96,64a32,32,0,0,1,64,0v64a32,32,0,0,1-64,0ZM208,128a8,8,0,0,1-16,0,64,64,0,0,0-128,0,8,8,0,0,1-16,0,80.11,80.11,0,0,1,72,79.6V232a8,8,0,0,1-16,0V207.6A80.11,80.11,0,0,1,208,128Z"></path></svg>
+                    </button>
+                    <button id="release-btn" class="px-10 py-4 rounded-full bg-white text-black font-medium hover:bg-indigo-100 transition-transform active:scale-95">
+                        Release to Void
+                    </button>
+                </div>
+                <p class="text-[10px] text-white/30 uppercase tracking-widest">Words vanish forever upon release</p>
+            </footer>
+        </div>
+
+        <!-- Success Message -->
+        <div id="success-state" class="hidden absolute inset-0 flex flex-col items-center justify-center p-10 text-center">
+            <h2 class="text-3xl font-extralight text-indigo-200 mb-4">It is heard, and it is gone.</h2>
+            <p class="text-white/40 max-w-sm">The universe carries this weight now. You don't have to.</p>
+            <button onclick="location.reload()" class="mt-12 text-xs border-b border-white/20 pb-1 hover:text-indigo-300 transition-colors">Start Anew</button>
+        </div>
+    </main>
+
+    <script>
+        // --- 1. Dynamic Starfield Logic ---
+        const canvas = document.getElementById('starfield');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        class Star {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 1.5;
+                this.speed = Math.random() * 0.05;
+            }
+            update() {
+                this.y += this.speed;
+                if (this.y > canvas.height) this.y = 0;
+            }
+            draw() {
+                ctx.fillStyle = "white";
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initStars() {
+            for (let i = 0; i < 200; i++) stars.push(new Star());
+        }
+
+        function animateStars() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            stars.forEach(star => { star.update(); star.draw(); });
+            requestAnimationFrame(animateStars);
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+        initStars();
+        animateStars();
+
+        // --- 2. Void Logic ---
+        const ventInput = document.getElementById('vent-input');
+        const mainContainer = document.getElementById('main-container');
+        const uiWrapper = document.getElementById('ui-wrapper');
+        const successState = document.getElementById('success-state');
+        const micToggle = document.getElementById('mic-toggle');
+
+        // Mock Recording
+        micToggle.addEventListener('click', () => {
+            micToggle.classList.toggle('mic-active');
+            document.getElementById('mic-status').classList.toggle('hidden');
+            if(micToggle.classList.contains('mic-active')) {
+                ventInput.placeholder = "Listening to your silence...";
+                ventInput.value = "";
+            } else {
+                ventInput.placeholder = "What weighs on your soul tonight?";
+            }
+        });
+
+        function release() {
+            const text = ventInput.value;
+            const words = text.split(/\s+/);
+            
+            // UI Transition
+            uiWrapper.style.opacity = '0';
+            uiWrapper.style.pointerEvents = 'none';
+
+            // Create "Falling Words" effect
+            words.forEach((word, i) => {
+                if (!word) return;
+                const span = document.createElement('span');
+                span.innerText = word;
+                span.className = 'falling-word';
+                
+                // Random starting positions within the text area
+                const rect = ventInput.getBoundingClientRect();
+                span.style.left = (rect.left + Math.random() * rect.width) + 'px';
+                span.style.top = (rect.top + Math.random() * (rect.height / 2)) + 'px';
+                span.style.fontSize = (14 + Math.random() * 10) + 'px';
+                
+                document.body.appendChild(span);
+
+                // Trigger animation
+                setTimeout(() => {
+                    span.style.transform = `translate(${(Math.random() - 0.5) * 200}px, 600px) rotate(${Math.random() * 360}deg) scale(0)`;
+                    span.style.opacity = '0';
+                    span.style.filter = 'blur(10px)';
+                }, i * 50);
+            });
+
+            // Final state
+            setTimeout(() => {
+                mainContainer.style.transform = 'scale(0.9) translateY(20px)';
+                mainContainer.style.background = 'rgba(255,255,255,0)';
+                successState.classList.remove('hidden');
+                setTimeout(() => successState.classList.add('opacity-100'), 100);
+            }, 1500);
+        }
+
+        document.getElementById('release-btn').addEventListener('click', release);
+        ventInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                release();
+            }
+        });
+    </script>
+</body>
+</html>
